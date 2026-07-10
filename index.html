@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迷宮 LABYRINTH — Anime Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---- Tokens ---- */
+:root{
+  --sumi: #101019;
+  --sumi-2: #181926;
+  --sumi-3: #1f2132;
+  --paper: #f2efe9;
+  --crimson: #e8394b;
+  --crimson-glow: rgba(232,57,75,0.45);
+  --indigo: #5b6ee8;
+  --gold: #d9a441;
+  --line: rgba(242,239,233,0.12);
+  --line-strong: rgba(242,239,233,0.22);
+  --font-display: 'Anton', sans-serif;
+  --font-body: 'Zen Kaku Gothic New', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(91,110,232,0.16), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(232,57,75,0.14), transparent 55%),
+    var(--sumi);
+  color:var(--paper);
+  font-family:var(--font-body);
+  line-height:1.5;
+  min-height:100vh;
+}
+
+::selection{ background:var(--crimson); color:var(--paper); }
+
+/* ---- Hero / OP card ---- */
+.hero{
+  position:relative;
+  overflow:hidden;
+  padding:96px 32px 72px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:20px;
+  border-bottom:1px solid var(--line);
+}
+.hero-stripe{
+  position:absolute;
+  top:-40%;
+  right:-10%;
+  width:70%;
+  height:220%;
+  background:linear-gradient(180deg, var(--crimson), var(--indigo));
+  transform:rotate(18deg);
+  opacity:0.85;
+  clip-path:polygon(40% 0, 60% 0, 30% 100%, 10% 100%);
+  filter:blur(0.5px);
+  animation:stripeIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes stripeIn{
+  from{ transform:rotate(18deg) translateY(-8%); opacity:0; }
+  to{ transform:rotate(18deg) translateY(0); opacity:0.85; }
+}
+.hero-content{ z-index:1; animation:riseIn 0.7s ease both 0.15s; }
+@keyframes riseIn{
+  from{ opacity:0; transform:translateY(14px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:0.14em;
+  color:var(--gold);
+  margin:0;
+}
+.hero-title{
+  font-family:var(--font-display);
+  font-weight:400;
+  font-size:clamp(56px, 12vw, 132px);
+  line-height:0.88;
+  margin:6px 0 14px;
+  letter-spacing:0.01em;
+  background:linear-gradient(180deg, var(--paper) 55%, rgba(242,239,233,0.55));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-shadow: 5px 5px 0 rgba(232,57,75,0.28), 10px 10px 24px rgba(91,110,232,0.18);
+}
+.hero-sub{
+  max-width:46ch;
+  color:rgba(242,239,233,0.68);
+  margin:0;
+  font-size:15px;
+}
+.hero-cta{ z-index:1; margin-top:8px; }
+
+/* ---- Buttons ---- */
+.btn{
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:14px;
+  border-radius:3px;
+  padding:12px 22px;
+  border:1px solid transparent;
+  cursor:pointer;
+  transition:transform 0.15s ease, background 0.15s ease, box-shadow 0.2s ease, border-color 0.15s ease;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.btn:active{ transform:scale(0.96); }
+.btn-primary{
+  background:var(--crimson);
+  color:var(--paper);
+  box-shadow:0 0 0 rgba(232,57,75,0);
+}
+.btn-primary:hover{ background:#ff4d5f; box-shadow:0 4px 24px var(--crimson-glow); }
+.btn-ghost{
+  background:transparent;
+  border-color:var(--line-strong);
+  color:var(--paper);
+}
+.btn-ghost:hover{ border-color:var(--gold); color:var(--gold); }
+.upload-btn input{ display:none; }
+
+/* ---- Panels ---- */
+.panel{
+  padding:48px 32px;
+  border-bottom:1px solid var(--line);
+}
+.panel-title{
+  font-family:var(--font-mono);
+  font-size:13px;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--indigo);
+  margin:0 0 4px;
+}
+.panel-hint{
+  color:rgba(242,239,233,0.6);
+  max-width:60ch;
+  margin:0 0 20px;
+  font-size:14px;
+}
+
+/* Friendly setup banner */
+.setup-banner{
+  border:1px dashed var(--gold);
+  background:rgba(217,164,65,0.08);
+  border-radius:4px;
+  padding:16px 18px;
+  margin-bottom:28px;
+}
+.setup-banner-title{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin:0 0 6px;
+}
+.setup-banner-body{
+  margin:0;
+  font-size:13px;
+  color:rgba(242,239,233,0.75);
+}
+.setup-banner-body code{
+  background:rgba(242,239,233,0.1);
+  padding:1px 6px;
+  border-radius:2px;
+  font-family:var(--font-mono);
+  font-size:12px;
+}
+
+.field-row{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+  gap:16px;
+  margin-bottom:18px;
+}
+.field-row label{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  color:rgba(242,239,233,0.55);
+  text-transform:uppercase;
+}
+.field-row input{
+  background:var(--sumi-2);
+  border:1px solid var(--line);
+  color:var(--paper);
+  padding:11px 12px;
+  border-radius:2px;
+  font-family:var(--font-mono);
+  font-size:13px;
+}
+.field-row input:focus{ outline:none; border-color:var(--indigo); }
+.status-text{
+  margin-left:14px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--gold);
+}
+
+/* ---- Library ---- */
+.library-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-bottom:28px;
+}
+.library-actions{ display:flex; gap:10px; }
+.search-input{
+  background:var(--sumi-2);
+  border:1px solid var(--line);
+  color:var(--paper);
+  padding:11px 16px;
+  border-radius:999px;
+  font-family:var(--font-mono);
+  font-size:13px;
+  min-width:240px;
+  transition:border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.search-input:focus{ outline:none; border-color:var(--indigo); box-shadow:0 0 0 3px rgba(91,110,232,0.18); }
+
+/* ---- Footer / admin ---- */
+.site-footer{
+  padding:24px 32px 48px;
+  text-align:center;
+}
+.admin-toggle{
+  background:none;
+  border:none;
+  color:rgba(242,239,233,0.32);
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:color 0.15s ease;
+}
+.admin-toggle:hover{ color:var(--gold); }
+.admin-panel{ background:var(--sumi-2); }
+.upload-row{ display:flex; gap:10px; margin-top:16px; }
+
+.upload-progress-wrap{ margin-top:20px; }
+.upload-progress-label{
+  display:flex; justify-content:space-between;
+  font-family:var(--font-mono); font-size:12px;
+  color:rgba(242,239,233,0.7); margin-bottom:6px;
+}
+.upload-progress-track{
+  height:4px; background:var(--sumi); border-radius:2px; overflow:hidden;
+}
+.upload-progress-bar{
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--gold), var(--crimson));
+  transition:width 0.2s ease;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+  gap:24px;
+}
+.empty-state{
+  color:rgba(242,239,233,0.5);
+  font-size:14px;
+  padding:24px 0;
+}
+
+/* Cel card — signature element: clipped corner like a film cel + subtitle bar */
+.cel{
+  position:relative;
+  background:var(--sumi-2);
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  cursor:pointer;
+  overflow:hidden;
+  transition:transform 0.22s cubic-bezier(.2,.8,.2,1), border-color 0.22s ease, box-shadow 0.22s ease;
+  display:flex;
+  flex-direction:column;
+  opacity:0;
+  animation:cardIn 0.5s ease forwards;
+}
+@keyframes cardIn{
+  from{ opacity:0; transform:translateY(10px); }
+  to{ opacity:1; transform:translateY(0); }
+}
+.cel:hover{
+  transform:translateY(-6px);
+  border-color:var(--crimson);
+  box-shadow:0 14px 34px rgba(0,0,0,0.4), 0 0 0 1px rgba(232,57,75,0.25);
+}
+.cel-thumb{
+  width:100%;
+  aspect-ratio:16/9;
+  background:linear-gradient(135deg, var(--sumi-3), var(--sumi));
+  background-size:cover;
+  background-position:center;
+  position:relative;
+}
+.cel-thumb::before{
+  content:"";
+  position:absolute; inset:0;
+  background:linear-gradient(180deg, transparent 55%, rgba(16,16,25,0.85));
+  opacity:0.8;
+}
+.cel-thumb::after{
+  content:"▶";
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%) scale(0.8);
+  width:44px; height:44px;
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px;
+  color:var(--paper);
+  background:rgba(232,57,75,0.85);
+  opacity:0;
+  transition:opacity 0.18s ease, transform 0.18s ease;
+  z-index:1;
+}
+.cel:hover .cel-thumb::after{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+.cel-badge{
+  position:absolute;
+  top:10px; left:10px;
+  z-index:1;
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:0.08em;
+  padding:3px 8px;
+  border-radius:999px;
+  background:var(--gold);
+  color:var(--sumi);
+  font-weight:700;
+}
+.cel-sub{
+  padding:12px 14px;
+  border-top:1px solid var(--line);
+}
+.cel-title{
+  font-size:14px;
+  font-weight:700;
+  margin:0 0 4px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.cel-meta{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:rgba(242,239,233,0.5);
+  margin:0;
+}
+
+/* Skeleton loading state */
+.cel-skeleton{
+  background:var(--sumi-2);
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  overflow:hidden;
+}
+.cel-skeleton .sk-thumb{
+  aspect-ratio:16/9;
+  background:linear-gradient(100deg, var(--sumi-2) 30%, var(--sumi-3) 50%, var(--sumi-2) 70%);
+  background-size:200% 100%;
+  animation:shimmer 1.4s ease-in-out infinite;
+}
+.cel-skeleton .sk-line{
+  height:10px;
+  margin:14px;
+  border-radius:2px;
+  background:var(--sumi-3);
+  animation:shimmer 1.4s ease-in-out infinite;
+}
+.cel-skeleton .sk-line.short{ width:50%; }
+@keyframes shimmer{
+  0%{ background-position:200% 0; }
+  100%{ background-position:-200% 0; }
+}
+
+/* ---- Modal player ---- */
+.modal{ position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; }
+.modal[hidden]{ display:none; }
+.modal-backdrop{
+  position:absolute; inset:0;
+  background:rgba(10,10,14,0.88);
+  backdrop-filter:blur(2px);
+  animation:fadeIn 0.2s ease both;
+}
+@keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+.modal-card{
+  position:relative;
+  width:min(920px, 92vw);
+  background:var(--sumi-2);
+  border:1px solid var(--line-strong);
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+  animation:popIn 0.22s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes popIn{
+  from{ opacity:0; transform:scale(0.96) translateY(8px); }
+  to{ opacity:1; transform:scale(1) translateY(0); }
+}
+.modal-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 18px; border-bottom:1px solid var(--line);
+}
+.modal-title{ font-family:var(--font-mono); font-size:13px; letter-spacing:0.04em; }
+.modal-close{
+  background:transparent; border:none; color:var(--paper);
+  font-size:16px; cursor:pointer; opacity:0.7; transition:opacity 0.15s ease;
+}
+.modal-close:hover{ opacity:1; color:var(--crimson); }
+.modal-frame{ aspect-ratio:16/9; background:#000; }
+.modal-frame iframe, .modal-frame video{ width:100%; height:100%; border:none; display:block; }
+
+@media (max-width:640px){
+  .hero{ padding:64px 20px 44px; }
+  .panel{ padding:32px 20px; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- OP-style hero -->
+<header class="hero">
+  <div class="hero-stripe"></div>
+  <div class="hero-content">
+    <p class="eyebrow">EP. 001 — 開幕 / OPENING</p>
+    <h1 class="hero-title">LABYRINTH</h1>
+    <p class="hero-sub">Free to watch, for anyone with the link. Powered by Google Drive.</p>
+  </div>
+</header>
+
+<!-- Public library — no sign-in required -->
+<section class="panel" id="libraryPanel">
+  <div id="setupBanner" class="setup-banner" hidden>
+    <p class="setup-banner-title">Almost there</p>
+    <p class="setup-banner-body">This site's Drive connection hasn't been configured yet. Open <code>app.js</code>, fill in the <code>CONFIG</code> block near the top with your Client ID, API key, and folder ID, then reload.</p>
+  </div>
+
+  <div class="library-head">
+    <h2 class="panel-title">Now streaming</h2>
+    <input id="searchInput" type="text" class="search-input" placeholder="Search episodes…">
+  </div>
+
+  <div id="grid" class="grid"></div>
+  <p id="emptyState" class="empty-state" hidden>Nothing here yet — check back soon.</p>
+  <p id="loadError" class="empty-state" hidden></p>
+</section>
+
+<!-- Admin: hidden by default, only the site owner needs this -->
+<footer class="site-footer">
+  <button id="adminToggle" class="admin-toggle">Manage library</button>
+</footer>
+
+<section id="adminPanel" class="panel admin-panel" hidden>
+  <h2 class="panel-title">Admin — upload a new episode</h2>
+  <p class="panel-hint">Sign in with the Google account that owns the Drive folder to add or manage videos.</p>
+  <button id="connectBtn" class="btn btn-primary">Connect Google Drive</button>
+  <span id="configStatus" class="status-text"></span>
+
+  <div id="uploadRow" class="upload-row" hidden>
+    <label class="btn btn-primary upload-btn">
+      Upload episode
+      <input id="fileInput" type="file" accept="video/*" hidden>
+    </label>
+    <button id="refreshBtn" class="btn btn-ghost">Refresh library</button>
+  </div>
+
+  <div id="uploadProgressWrap" class="upload-progress-wrap" hidden>
+    <div class="upload-progress-label">
+      <span id="uploadFileName"></span>
+      <span id="uploadPercent">0%</span>
+    </div>
+    <div class="upload-progress-track"><div id="uploadProgressBar" class="upload-progress-bar"></div></div>
+  </div>
+</section>
+
+<!-- Player modal -->
+<div id="playerModal" class="modal" hidden>
+  <div class="modal-backdrop"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <span id="modalTitle" class="modal-title">—</span>
+      <button id="closeModal" class="modal-close" aria-label="Close player">✕</button>
+    </div>
+    <div class="modal-frame">
+      <iframe id="modalIframe" src="" allow="autoplay" allowfullscreen></iframe>
+    </div>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* ---------------------------------------------------------------------
+   LABYRINTH — a public anime library backed by Google Drive
+   Visitors watch with no sign-in at all (the library is read with a
+   public API key). Only the site owner signs in, to upload new
+   episodes — see the "Manage library" link at the bottom of the page.
+--------------------------------------------------------------------- */
+
+// ---- 1. FILL THESE IN BEFORE YOU DEPLOY (see README.md) ----
+const CONFIG = {
+  clientId: "628618375015-b1i63ou017nm8h1k26tqqsu2lv7fh9as.apps.googleusercontent.com",
+  apiKey: "AIzaSyBBORoBfXH4b__zU6U-Bt7njZhEZ2ENm1M",
+  folderId: "1a488WQkJ8T4wlNUMJUWe018nSVhs249d",
+};
+// --------------------------------------------------------------
+
+const UPLOAD_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+const els = {
+  grid: document.getElementById("grid"),
+  emptyState: document.getElementById("emptyState"),
+  loadError: document.getElementById("loadError"),
+  searchInput: document.getElementById("searchInput"),
+
+  adminToggle: document.getElementById("adminToggle"),
+  adminPanel: document.getElementById("adminPanel"),
+  connectBtn: document.getElementById("connectBtn"),
+  configStatus: document.getElementById("configStatus"),
+  uploadRow: document.getElementById("uploadRow"),
+  fileInput: document.getElementById("fileInput"),
+  refreshBtn: document.getElementById("refreshBtn"),
+
+  uploadWrap: document.getElementById("uploadProgressWrap"),
+  uploadName: document.getElementById("uploadFileName"),
+  uploadPercent: document.getElementById("uploadPercent"),
+  uploadBar: document.getElementById("uploadProgressBar"),
+
+  modal: document.getElementById("playerModal"),
+  modalTitle: document.getElementById("modalTitle"),
+  modalIframe: document.getElementById("modalIframe"),
+  closeModal: document.getElementById("closeModal"),
+};
+
+let allFiles = [];
+let tokenClient = null;
+let accessToken = null;
+
+function isConfigured() {
+  return (
+    CONFIG.clientId &&
+    CONFIG.apiKey &&
+    CONFIG.folderId &&
+    !CONFIG.clientId.startsWith("YOUR_") &&
+    !CONFIG.apiKey.startsWith("YOUR_") &&
+    !CONFIG.folderId.startsWith("YOUR_")
+  );
+}
+
+function showSkeletons(count = 8) {
+  els.grid.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const sk = document.createElement("div");
+    sk.className = "cel-skeleton";
+    sk.innerHTML = `<div class="sk-thumb"></div><div class="sk-line"></div><div class="sk-line short"></div>`;
+    els.grid.appendChild(sk);
+  }
+}
+
+// ---- Public library (no sign-in) ----
+async function loadPublicLibrary() {
+  els.loadError.hidden = true;
+  const banner = document.getElementById("setupBanner");
+
+  if (!isConfigured()) {
+    banner.hidden = false;
+    els.grid.innerHTML = "";
+    els.emptyState.hidden = true;
+    return;
+  }
+  banner.hidden = true;
+
+  showSkeletons();
+  const q = encodeURIComponent(
+    `'${CONFIG.folderId}' in parents and mimeType contains 'video/' and trashed = false`
+  );
+  const fields = encodeURIComponent(
+    "files(id,name,thumbnailLink,createdTime,videoMediaMetadata)"
+  );
+  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&orderBy=createdTime desc&key=${CONFIG.apiKey}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    allFiles = data.files || [];
+    renderGrid(allFiles);
+  } catch (err) {
+    console.error(err);
+    els.grid.innerHTML = "";
+    els.loadError.textContent =
+      "Couldn't load the library. Make sure the Drive folder and its videos are shared as \"Anyone with the link.\"";
+    els.loadError.hidden = false;
+  }
+}
+
+function renderGrid(files) {
+  els.grid.innerHTML = "";
+  if (!files.length) {
+    els.emptyState.hidden = false;
+    return;
+  }
+  els.emptyState.hidden = true;
+  const now = Date.now();
+  files.forEach((f, i) => {
+    const card = document.createElement("div");
+    card.className = "cel";
+    card.style.animationDelay = `${Math.min(i * 40, 400)}ms`;
+    const thumb = f.thumbnailLink || "";
+    const duration = f.videoMediaMetadata?.durationMillis
+      ? formatDuration(Number(f.videoMediaMetadata.durationMillis))
+      : "—";
+    const isNew = f.createdTime && now - new Date(f.createdTime).getTime() < 1000 * 60 * 60 * 72;
+    card.innerHTML = `
+      ${isNew ? '<span class="cel-badge">NEW</span>' : ""}
+      <div class="cel-thumb" style="background-image:url('${thumb}')"></div>
+      <div class="cel-sub">
+        <p class="cel-title">${escapeHtml(f.name)}</p>
+        <p class="cel-meta">${duration} · ${formatDate(f.createdTime)}</p>
+      </div>
+    `;
+    card.addEventListener("click", () => openPlayer(f));
+    els.grid.appendChild(card);
+  });
+}
+
+els.searchInput.addEventListener("input", () => {
+  const q = els.searchInput.value.trim().toLowerCase();
+  renderGrid(allFiles.filter((f) => f.name.toLowerCase().includes(q)));
+});
+
+function openPlayer(f) {
+  els.modalTitle.textContent = f.name;
+  els.modalIframe.src = `https://drive.google.com/file/d/${f.id}/preview`;
+  els.modal.hidden = false;
+}
+els.closeModal.addEventListener("click", closePlayer);
+document.querySelector(".modal-backdrop").addEventListener("click", closePlayer);
+function closePlayer() {
+  els.modal.hidden = true;
+  els.modalIframe.src = "";
+}
+
+// ---- Admin panel (sign-in required, owner only) ----
+els.adminToggle.addEventListener("click", () => {
+  els.adminPanel.hidden = !els.adminPanel.hidden;
+  if (!els.adminPanel.hidden) {
+    els.adminPanel.scrollIntoView({ behavior: "smooth" });
+  }
+});
+
+function initTokenClient() {
+  if (!window.google?.accounts?.oauth2) return;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CONFIG.clientId,
+    scope: UPLOAD_SCOPE,
+    callback: (resp) => {
+      if (resp.error) {
+        els.configStatus.textContent = "Sign-in failed: " + resp.error;
+        return;
+      }
+      accessToken = resp.access_token;
+      els.connectBtn.textContent = "Connected";
+      els.uploadRow.hidden = false;
+      els.configStatus.textContent = "";
+    },
+  });
+}
+
+els.connectBtn.addEventListener("click", () => {
+  if (!tokenClient) initTokenClient();
+  if (!tokenClient) {
+    els.configStatus.textContent = "Still loading Google sign-in — try again in a second.";
+    return;
+  }
+  tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+});
+
+els.refreshBtn.addEventListener("click", loadPublicLibrary);
+
+// ---- Upload (admin only) + auto-publish so everyone can watch it ----
+els.fileInput.addEventListener("change", async () => {
+  const file = els.fileInput.files[0];
+  if (!file) return;
+  els.fileInput.value = "";
+  try {
+    const fileId = await uploadFile(file);
+    await makePublic(fileId);
+    els.configStatus.textContent = "Uploaded and published.";
+  } catch (err) {
+    console.error(err);
+  }
+  loadPublicLibrary();
+});
+
+function uploadFile(file) {
+  return new Promise(async (resolve, reject) => {
+    els.uploadWrap.hidden = false;
+    els.uploadName.textContent = file.name;
+    setProgress(0);
+
+    let sessionUrl;
+    try {
+      const initRes = await fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json; charset=UTF-8",
+            "X-Upload-Content-Type": file.type || "video/mp4",
+          },
+          body: JSON.stringify({ name: file.name, parents: [CONFIG.folderId] }),
+        }
+      );
+      if (!initRes.ok) throw new Error(await initRes.text());
+      sessionUrl = initRes.headers.get("Location");
+    } catch (err) {
+      els.uploadWrap.hidden = true;
+      els.configStatus.textContent = "Couldn't start the upload.";
+      return reject(err);
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", sessionUrl, true);
+    xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      els.uploadWrap.hidden = true;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const body = JSON.parse(xhr.responseText || "{}");
+        resolve(body.id);
+      } else {
+        els.configStatus.textContent = "Upload failed.";
+        reject(new Error(xhr.responseText));
+      }
+    };
+    xhr.onerror = () => {
+      els.uploadWrap.hidden = true;
+      els.configStatus.textContent = "Upload failed — network error.";
+      reject(new Error("network error"));
+    };
+    xhr.send(file);
+  });
+}
+
+// Grants "anyone with the link can view" on a single file so the public
+// library (which has no sign-in) can list its thumbnail and play it back.
+async function makePublic(fileId) {
+  if (!fileId) return;
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${fileId}/permissions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ role: "reader", type: "anyone" }),
+    }
+  );
+  if (!res.ok) {
+    console.error("Couldn't set public permission:", await res.text());
+  }
+}
+
+function setProgress(pct) {
+  els.uploadBar.style.width = pct + "%";
+  els.uploadPercent.textContent = pct + "%";
+}
+
+// ---- helpers ----
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function formatDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function formatDuration(ms) {
+  const totalSec = Math.round(ms / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// ---- init ----
+loadPublicLibrary();
+window.addEventListener("load", () => {
+  const check = setInterval(() => {
+    if (window.google?.accounts?.oauth2) {
+      clearInterval(check);
+      initTokenClient();
+    }
+  }, 200);
+});
+
+</script>
+</body>
+</html>
